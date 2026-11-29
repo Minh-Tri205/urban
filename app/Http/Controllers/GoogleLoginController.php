@@ -48,7 +48,7 @@ class GoogleLoginController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->fail('Không thể đăng nhập bằng Google. Vui lòng thử lại.');
+            return $this->fail('Không thể đăng nhập bằng Google. Vui lòng thử lại.' . $this->debugDetail($e));
         }
 
         $email = trim((string) $googleUser->getEmail());
@@ -62,7 +62,7 @@ class GoogleLoginController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->fail('Đăng nhập bằng Google thất bại. Vui lòng thử lại.');
+            return $this->fail('Đăng nhập bằng Google thất bại. Vui lòng thử lại.' . $this->debugDetail($e));
         }
 
         if ($customer->IsActive === false) {
@@ -160,6 +160,29 @@ class GoogleLoginController extends Controller
         $verified = $raw['email_verified'] ?? $raw['verified_email'] ?? false;
 
         return filter_var($verified, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Khi APP_DEBUG=true thì hiện thêm nguyên nhân để dễ sửa lỗi cấu hình
+     * (sai state do lệch localhost/127.0.0.1, lỗi SSL cURL trên Windows, sai Client Secret...).
+     */
+    private function debugDetail(Throwable $e): string
+    {
+        if (! config('app.debug')) {
+            return '';
+        }
+
+        $hint = match (true) {
+            $e instanceof \Laravel\Socialite\Two\InvalidStateException
+                => ' Gợi ý: mở web và GOOGLE_REDIRECT_URI phải cùng một địa chỉ (cùng 127.0.0.1 hoặc cùng localhost), rồi xóa cookie và thử lại.',
+            str_contains($e->getMessage(), 'cURL error 60') || str_contains($e->getMessage(), 'SSL certificate')
+                => ' Gợi ý: PHP chưa có chứng chỉ SSL, khai báo curl.cainfo và openssl.cafile trỏ tới cacert.pem trong php.ini.',
+            str_contains($e->getMessage(), 'invalid_client') || str_contains($e->getMessage(), 'unauthorized_client')
+                => ' Gợi ý: kiểm tra lại GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET rồi chạy php artisan config:clear.',
+            default => '',
+        };
+
+        return ' [' . class_basename($e) . ': ' . Str::limit($e->getMessage(), 300) . ']' . $hint;
     }
 
     private function fail(string $message): RedirectResponse
