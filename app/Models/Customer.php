@@ -11,7 +11,13 @@ class Customer extends LegacyModel
     protected $table = 'Customers';
     protected $primaryKey = 'CustomerID';
 
-    protected $hidden = ['PasswordHash'];
+    protected $hidden = ['PasswordHash', 'GoogleID'];
+
+    /** Tài khoản tạo bằng Google và chưa đặt mật khẩu. */
+    public function hasPassword(): bool
+    {
+        return filled($this->PasswordHash);
+    }
 
     protected function casts(): array
     {
