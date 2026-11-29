@@ -95,6 +95,11 @@ class AccountController extends Controller
 
         $customer = Customer::where('UserName', $userName)->orWhere('Email', $userName)->first();
 
+        if ($customer && ! $customer->hasPassword()) {
+            return back()->withInput($request->only('UserName'))
+                ->withErrors(['UserName' => 'Tài khoản này được tạo bằng Google. Hãy bấm "Đăng nhập bằng Google" hoặc dùng "Quên mật khẩu" để đặt mật khẩu.']);
+        }
+
         if (! $customer || ! PasswordHasher::verifyPassword($request->input('Password'), $customer->PasswordHash)) {
             RateLimiter::hit($throttleKey, 60);
 

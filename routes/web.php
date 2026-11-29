@@ -10,6 +10,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegacyUrlController;
 use App\Http\Controllers\OrderController;
@@ -41,6 +42,12 @@ Route::controller(AccountController::class)->prefix('Account')->name('account.')
         Route::get('/Index', 'index')->name('index');
         Route::post('/Update', 'update')->name('update');
     });
+});
+
+// ===== Đăng nhập bằng Google =====
+Route::controller(GoogleLoginController::class)->prefix('Account')->name('account.')->group(function () {
+    Route::get('/GoogleLogin', 'redirect')->name('google');
+    Route::get('/GoogleCallback', 'callback')->name('google.callback');
 });
 
 // ===== Quên mật khẩu (OTP qua email) =====

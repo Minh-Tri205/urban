@@ -97,6 +97,36 @@ MAIL_USERNAME=email_cua_ban@gmail.com
 MAIL_PASSWORD=app_password_16_ky_tu
 ```
 
+### Đăng nhập bằng Google
+
+Trang Đăng nhập và Đăng ký có nút **Đăng nhập bằng Google** (dùng [Laravel Socialite](https://laravel.com/docs/socialite)).
+Muốn nút này chạy được, cần tạo OAuth Client ID trên Google Cloud:
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo một project mới (hoặc chọn project có sẵn).
+2. Vào **APIs & Services → OAuth consent screen**, chọn **External**, điền tên ứng dụng và email hỗ trợ.
+   Khi ứng dụng còn ở chế độ *Testing*, thêm Gmail của các thành viên nhóm vào mục **Test users**.
+3. Vào **APIs & Services → Credentials → Create credentials → OAuth client ID**, chọn loại **Web application**.
+4. Ở mục **Authorized redirect URIs**, thêm đúng địa chỉ: `http://127.0.0.1:8000/Account/GoogleCallback`
+   (nếu chạy bằng `localhost` thì thêm cả `http://localhost:8000/Account/GoogleCallback`).
+5. Bấm **Create**, chép **Client ID** và **Client secret** vào `.env`:
+
+```ini
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
+GOOGLE_REDIRECT_URI="${APP_URL}/Account/GoogleCallback"
+```
+
+Sau đó chạy `php artisan config:clear` và `php artisan migrate` (thêm cột `GoogleID`, `Avatar` vào bảng `Customers`).
+
+Cách hoạt động:
+
+- Lần đầu đăng nhập bằng Google, hệ thống tạo tài khoản **Khách hàng** mới. Tên đăng nhập lấy từ phần trước `@` của
+  email, tài khoản không có mật khẩu (`PasswordHash` để trống). Muốn đăng nhập bằng mật khẩu thì dùng **Quên mật khẩu**
+  để đặt mật khẩu.
+- Nếu email Google trùng với một tài khoản đã đăng ký, Google được liên kết vào tài khoản đó, giữ nguyên vai trò và
+  mật khẩu cũ.
+- Tài khoản bị khoá thì không đăng nhập được bằng Google.
+
 ### Sao lưu và khôi phục database
 
 Chức năng này gọi `mysqldump` và `mysql`. Khai báo đường dẫn trong `.env`:
@@ -121,7 +151,7 @@ một trong hai cách:
 php artisan test
 ```
 
-104 test kiểm tra: đăng nhập, đăng ký, OTP, giỏ hàng, đặt hàng, hủy đơn, báo cáo, quản lý sản phẩm, đơn hàng,
+119 test kiểm tra: đăng nhập (cả đăng nhập Google), đăng ký, OTP, giỏ hàng, đặt hàng, hủy đơn, báo cáo, quản lý sản phẩm, đơn hàng,
 người dùng, sao lưu và khôi phục.
 
 Test dùng database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`) và tự tạo lại dữ liệu mỗi lần
@@ -141,7 +171,7 @@ app/
   Rules/            Kiểm tra họ tên và số điện thoại Việt Nam
   Services/         Nghiệp vụ: đơn hàng, giỏ hàng, phí ship, kiểm tra thanh toán, ảnh, sao lưu
 database/
-  migrations/       15 bảng
+  migrations/       15 bảng + migration thêm cột đăng nhập Google
   seeders/          Dữ liệu mẫu
 public/Content/     CSS, JS, hình ảnh (giữ nguyên đường dẫn của bản gốc)
 resources/views/    Giao diện Blade
@@ -157,6 +187,8 @@ tests/Feature/      Test tự động
 | `Unknown database 'fashionstore'` | Chạy `php create_db.php`. |
 | `Could not open input file: artisan` | Đang đứng sai thư mục. `cd` vào thư mục gốc dự án. |
 | Trang lỗi 500 sau khi sửa `.env` | Chạy `php artisan config:clear`. |
+| Google báo `Error 400: redirect_uri_mismatch` | Địa chỉ trong **Authorized redirect URIs** phải trùng hoàn toàn với `GOOGLE_REDIRECT_URI` (cả `127.0.0.1` / `localhost` và cổng). |
+| Bấm nút Google báo "chưa được cấu hình" | Chưa điền `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, hoặc chưa chạy `php artisan config:clear`. |
 | Không gửi được OTP | Chưa điền `MAIL_USERNAME` / `MAIL_PASSWORD`, hoặc Gmail chưa tạo App Password. |
 | Sao lưu báo `mysqldump ... error 2004` | Sai `MYSQLDUMP_PATH`, hoặc MySQL chưa chạy. |
 | Giao diện mất CSS | Kiểm tra thư mục `public/Content` còn đủ file không. |
