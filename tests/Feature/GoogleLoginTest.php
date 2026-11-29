@@ -169,6 +169,23 @@ class GoogleLoginTest extends TestCase
             ->assertSessionHasErrors('UserName');
     }
 
+    public function test_debug_mode_shows_cause_of_google_error(): void
+    {
+        $provider = Mockery::mock(\Laravel\Socialite\Two\GoogleProvider::class);
+        $provider->shouldReceive('user')->andThrow(new \Laravel\Socialite\Two\InvalidStateException());
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        config(['app.debug' => true]);
+        $this->followingRedirects()->get('/Account/GoogleCallback?code=abc')
+            ->assertSee('InvalidStateException')
+            ->assertSee('cùng 127.0.0.1 hoặc cùng localhost');
+
+        config(['app.debug' => false]);
+        $this->followingRedirects()->get('/Account/GoogleCallback?code=abc')
+            ->assertSee('Không thể đăng nhập bằng Google. Vui lòng thử lại.')
+            ->assertDontSee('InvalidStateException');
+    }
+
     public function test_google_only_account_gets_hint_when_using_password_form(): void
     {
         $this->mockGoogleUser('1234', 'chi.google@gmail.com');

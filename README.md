@@ -151,7 +151,7 @@ một trong hai cách:
 php artisan test
 ```
 
-119 test kiểm tra: đăng nhập (cả đăng nhập Google), đăng ký, OTP, giỏ hàng, đặt hàng, hủy đơn, báo cáo, quản lý sản phẩm, đơn hàng,
+120 test kiểm tra: đăng nhập (cả đăng nhập Google), đăng ký, OTP, giỏ hàng, đặt hàng, hủy đơn, báo cáo, quản lý sản phẩm, đơn hàng,
 người dùng, sao lưu và khôi phục.
 
 Test dùng database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`) và tự tạo lại dữ liệu mỗi lần
