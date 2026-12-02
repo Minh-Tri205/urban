@@ -107,10 +107,8 @@ Route::prefix('Admin')->name('admin.')->middleware('admin')->group(function () u
     });
 
     Route::controller(Admin\CategoryController::class)->prefix('Category')->name('category.')->group(function () {
+        // Thêm / sửa / xóa / tìm kiếm danh mục đi qua REST API /api/admin/categories (routes/api.php)
         Route::get('/Index', 'index')->name('index');
-        Route::post('/Create', 'create')->name('create');
-        Route::post('/Update', 'update')->name('update');
-        Route::post('/Delete/{id?}', 'delete')->name('delete');
     });
 
     Route::controller(Admin\ProductController::class)->prefix('Product')->name('product.')->group(function () {

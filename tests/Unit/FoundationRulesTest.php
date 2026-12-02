@@ -94,7 +94,7 @@ class FoundationRulesTest extends TestCase
 
         $this->assertTrue($service->validateCheckout($valid, $items)->isValid);
 
-        $invalid = array_replace($valid, ['PaymentMethod' => 'EWallet', 'GrandTotal' => 1]);
+        $invalid = array_replace($valid, ['PaymentMethod' => 'Bitcoin', 'GrandTotal' => 1]);
         $invalid['CustomerProfile'] = ['FullName' => 'A1', 'PhoneNumber' => '123'];
         $result = $service->validateCheckout($invalid, []);
 

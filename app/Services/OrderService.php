@@ -90,7 +90,8 @@ class OrderService
             return;
         }
 
-        // Điểm mở rộng: tích điểm, gửi email, cập nhật thống kê doanh thu
+        // Đơn COD: khách trả tiền khi nhận hàng nên ghi nhận đã thanh toán khi đơn hoàn thành
+        app(PaymentService::class)->markPaid($order);
     }
 
     public function onOrderCancelled(Order $order): void

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\ShippingMethod;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ class Order extends LegacyModel
     {
         return [
             'OrderDate' => 'datetime',
+            'PaidAt' => 'datetime',
             'TotalAmount' => 'decimal:2',
             'ShippingFee' => 'decimal:2',
         ];
@@ -46,6 +48,16 @@ class Order extends LegacyModel
     public function paymentMethodEnum(): ?PaymentMethod
     {
         return PaymentMethod::tryFrom((string) $this->PaymentMethod);
+    }
+
+    public function paymentStatusEnum(): PaymentStatus
+    {
+        return PaymentStatus::tryFrom((string) $this->PaymentStatus) ?? PaymentStatus::Unpaid;
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->paymentStatusEnum() === PaymentStatus::Paid;
     }
 
     public function shippingMethodEnum(): ?ShippingMethod

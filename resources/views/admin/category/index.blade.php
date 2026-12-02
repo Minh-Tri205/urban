@@ -28,45 +28,19 @@
         <!-- Search -->
         <div class="card mb-6">
             <div class="card-content">
-                <form method="get" action="{{ route('admin.category.index') }}" class="d-flex gap-2">
+                <form method="get" action="{{ route('admin.category.index') }}" class="d-flex gap-2" id="searchCategoryForm">
                     <input name="search" type="search" id="searchInput" class="form-control"
                            placeholder="Tìm kiếm danh mục..." value="{{ $search }}">
-                    @if ($search !== '')
-                        <a href="{{ route('admin.category.index') }}" class="btn btn-outline">Xóa</a>
-                    @endif
+                    <a href="{{ route('admin.category.index') }}" class="btn btn-outline" id="clearSearchBtn"
+                       @if ($search === '') style="display: none;" @endif>Xóa</a>
                 </form>
             </div>
         </div>
 
         <!-- Categories Grid -->
-        <div class="grid grid-cols-3">
-            @forelse ($categories as $category)
-                <div class="card">
-                    <div class="card-content">
-                        <div style="display: flex; align-items: start; gap: 1rem;">
-                            <div
-                                style="color: white; font-size: 25px; width: 64px; height: 64px; background: linear-gradient(135deg, var(--primary) 0%, var(--info) 100%); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                <i class="fa-solid fa-shirt"></i>
-                            </div>
-                            <div style="flex: 1;">
-                                <h3>{{ $category->CategoryName }}</h3>
-                                <p class="text-muted mt-1">{{ $category->categoryGroup?->GroupName }} · {{ $category->products_count }} sản phẩm</p>
-                                <div class="d-flex gap-2 mt-3">
-                                    <button type="button"
-                                            onclick="fillEditCategoryModal({{ $category->CategoryID }}, {{ \Illuminate\Support\Js::from($category->CategoryName) }}, {{ (int) $category->GroupID }})"
-                                            class="btn btn-outline btn-sm">Sửa
-                                    </button>
-                                    <button type="button" class="btn btn-danger btn-sm"
-                                            onclick="confirmDelete({{ $category->CategoryID }})">Xóa
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @empty
-                <p class="text-muted">Không tìm thấy danh mục nào.</p>
-            @endforelse
+        {{-- Danh sách được dựng bằng JavaScript từ GET /api/admin/categories (category-admin.js) --}}
+        <div class="grid grid-cols-3" id="categoryGrid">
+            <p class="text-muted">Đang tải danh mục...</p>
         </div>
     </div>
 
@@ -80,8 +54,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                <form action="{{ route('admin.category.create') }}" method="post" id="createCategoryForm">
-                    @csrf
+                <form method="post" id="createCategoryForm">
                     <div class="form-group">
                         <label class="form-label">Tên danh mục <span class="text-danger">*</span></label>
                         <input name="CategoryName" type="text" class="form-control" required maxlength="100"
@@ -90,11 +63,9 @@
 
                     <div class="form-group">
                         <label class="form-label">Danh mục cha <span class="text-danger">*</span></label>
-                        <select class="form-control" name="GroupID" required>
+                        <select class="form-control category-group-select" name="GroupID" required
+                                data-placeholder="Chọn danh mục cha">
                             <option value="">Chọn danh mục cha</option>
-                            @foreach ($categoryGroups as $group)
-                                <option value="{{ $group->GroupID }}">{{ $group->GroupName }}</option>
-                            @endforeach
                         </select>
                     </div>
 
@@ -119,8 +90,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                <form action="{{ route('admin.category.update') }}" method="post" id="editCategoryForm">
-                    @csrf
+                <form method="post" id="editCategoryForm">
                     <input type="hidden" name="CategoryID" value="">
                     <div class="form-group">
                         <label class="form-label">Tên danh mục <span class="text-danger">*</span></label>
@@ -130,10 +100,7 @@
 
                     <div class="form-group">
                         <label class="form-label">Danh mục cha <span class="text-danger">*</span></label>
-                        <select class="form-control" name="GroupID" required>
-                            @foreach ($categoryGroups as $group)
-                                <option value="{{ $group->GroupID }}">{{ $group->GroupName }}</option>
-                            @endforeach
+                        <select class="form-control category-group-select" name="GroupID" required>
                         </select>
                     </div>
                 </form>
@@ -141,7 +108,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="closeModal('editCategoryModal')">Hủy</button>
                 <button type="button" class="btn btn-primary"
-                        onclick="if(validateForm('editCategoryForm')) { closeModal('editCategoryModal'); submitUpdateForm()}">
+                        onclick="if(validateForm('editCategoryForm')) { submitUpdateForm() }">
                     Cập nhật
                 </button>
             </div>
@@ -149,13 +116,12 @@
     </div>
 @endsection
 
-@section('forms')
-    <form action="{{ route('admin.category.delete') }}" method="post" id="deleteCategoryForm" class="d-none">
-        @csrf
-        <input type="hidden" name="id" value="">
-    </form>
-@endsection
-
 @section('scripts')
-    <script src="{{ asset('Content/js/Admin/category-admin.js') }}"></script>
+    <script>
+        window.CategoryApi = {
+            categories: @json(url('/api/admin/categories')),
+            groups: @json(url('/api/admin/category-groups')),
+        };
+    </script>
+    <script src="{{ asset('Content/js/Admin/category-admin.js') }}?v={{ filemtime(public_path('Content/js/Admin/category-admin.js')) }}"></script>
 @endsection

@@ -127,7 +127,11 @@
                                                         <i class="bi bi-credit-card text-primary me-2"></i>
                                                         Thanh toán
                                                     </h6>
-                                                    <p class="mb-0">{{ $order->PaymentMethod }}</p>
+                                                    <p class="mb-1">{{ \App\Enums\PaymentMethod::labelOf($order->PaymentMethod) }}</p>
+                                                    <span class="badge bg-{{ $order->paymentStatusEnum()->color() }}">{{ $order->paymentStatusEnum()->label() }}</span>
+                                                    @if ($order->TransactionCode)
+                                                        <p class="mb-0 mt-1 small text-muted">Mã giao dịch: {{ $order->TransactionCode }}</p>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>

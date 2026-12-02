@@ -269,7 +269,14 @@
                         <div style="display: flex; flex-direction: column; gap: 1rem;">
                             <div>
                                 <p class="text-muted mb-0" style="font-size: 12px;">Phương thức thanh toán</p>
-                                <strong>{{ $order->PaymentMethod }}</strong>
+                                <strong>{{ \App\Enums\PaymentMethod::labelOf($order->PaymentMethod) }}</strong>
+                            </div>
+                            <div>
+                                <p class="text-muted mb-0" style="font-size: 12px;">Trạng thái thanh toán</p>
+                                <strong>{{ $order->paymentStatusEnum()->label() }}</strong>
+                                @if ($order->TransactionCode)
+                                    <div class="text-muted" style="font-size: 12px;">Mã GD: {{ $order->TransactionCode }}{{ $order->PaidAt ? ' · ' . $order->PaidAt->format('d/m/Y H:i') : '' }}</div>
+                                @endif
                             </div>
                             <div>
                                 <p class="text-muted mb-0" style="font-size: 12px;">Phương thức giao hàng</p>

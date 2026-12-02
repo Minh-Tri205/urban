@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\ShippingMethod;
 use App\Exceptions\InvalidOperationException;
 use App\Helpers\CustomerSession;
+use App\Mail\OrderInvoiceMail;
 use App\Models\CartItem;
 use App\Models\CustomerProfile;
 use App\Models\Order;
@@ -17,10 +18,12 @@ use App\Rules\VietnamesePhone;
 use App\Services\CartService;
 use App\Services\CheckoutValidationService;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use App\Services\ShippingService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 class CartController extends Controller
@@ -180,7 +183,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function checkoutPost(Request $request, CheckoutValidationService $validationService, OrderService $orderService)
+    public function checkoutPost(Request $request, CheckoutValidationService $validationService, OrderService $orderService, PaymentService $paymentService)
     {
         $cart = $this->cartService->currentCart();
         $items = $this->cartService->items($cart);
@@ -198,7 +201,7 @@ class CartController extends Controller
         $summary = $this->summarize($items, $profile['City']);
         $checkout = [
             'CustomerProfile' => $profile,
-            'PaymentMethod' => (string) $request->input('PaymentMethod', PaymentMethod::COD->value),
+            'PaymentMethod' => (string) $request->input('PaymentMethod', PaymentMethod::BankTransfer->value),
             'ShippingMethod' => (string) $request->input('ShippingMethod', ShippingMethod::Standard->value),
         ] + $summary;
 
@@ -222,9 +225,10 @@ class CartController extends Controller
         }
 
         $customer = CustomerSession::user();
+        $paymentMethod = PaymentMethod::from($checkout['PaymentMethod']);
 
         try {
-            $order = DB::transaction(function () use ($items, $profile, $summary, $customer, $cart, $orderService) {
+            $order = DB::transaction(function () use ($items, $profile, $summary, $customer, $cart, $orderService, $paymentService, $paymentMethod) {
                 // Khóa và trừ tồn kho trước; thiếu hàng sẽ ném InvalidOperationException và rollback
                 $orderService->deductStock($items);
 
@@ -239,7 +243,7 @@ class CartController extends Controller
                         fn ($part) => $part !== ''
                     )), 0, 255),
                     'TotalAmount' => $summary['GrandTotal'],
-                    'PaymentMethod' => PaymentMethod::COD->value,
+                    'PaymentMethod' => $paymentMethod->value,
                     'ShippingMethod' => ShippingMethod::Standard->value,
                     'ShippingFee' => $summary['ShippingFee'],
                 ]);
@@ -265,6 +269,9 @@ class CartController extends Controller
                     'Order created'
                 );
 
+                // Thanh toán giả lập: phương thức trực tuyến luôn thành công
+                $paymentService->pay($order);
+
                 return $order;
             });
         } catch (InvalidOperationException $e) {
@@ -277,7 +284,36 @@ class CartController extends Controller
 
         $this->cartService->refreshSession($cart);
 
-        return redirect()->route('order.index')->with('Success', "Đặt hàng thành công. Mã đơn hàng #{$order->OrderID}.");
+        $message = $order->isPaid()
+            ? "Thanh toán thành công. Mã đơn hàng #{$order->OrderID}."
+            : "Đặt hàng thành công. Mã đơn hàng #{$order->OrderID}.";
+
+        $message .= $this->sendInvoice($order, $customer->Email)
+            ? " Hóa đơn đã được gửi tới email {$customer->Email}."
+            : ' Chưa gửi được email hóa đơn, bạn có thể xem chi tiết tại Đơn hàng của tôi.';
+
+        return redirect()->route('order.index')->with('Success', $message);
+    }
+
+    /**
+     * Gửi email hóa đơn. Lỗi gửi mail (sai cấu hình SMTP, mất mạng...) chỉ được ghi log,
+     * không làm hỏng đơn hàng đã đặt thành công.
+     */
+    private function sendInvoice(Order $order, ?string $email): bool
+    {
+        if (blank($email) || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        try {
+            Mail::to($email)->send(new OrderInvoiceMail($order->fresh()));
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     public function clear()

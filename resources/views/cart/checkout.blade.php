@@ -104,11 +104,21 @@
                                 Phương thức thanh toán
                             </label>
                             <div class="payment-methods">
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" id="paymentCOD" name="PaymentMethod" type="radio" value="COD" checked="checked">
-                                    <label class="form-check-label" for="paymentCOD">
-                                        <strong>COD</strong> - Thanh toán khi nhận hàng
-                                    </label>
+                                @php $selectedPayment = old('PaymentMethod', \App\Enums\PaymentMethod::BankTransfer->value); @endphp
+                                @foreach ([
+                                    ['BankTransfer', 'paymentBank', 'Chuyển khoản ngân hàng', 'Thanh toán trực tuyến (giả lập), xác nhận ngay khi đặt hàng'],
+                                    ['EWallet', 'paymentEWallet', 'Ví điện tử', 'MoMo / ZaloPay (giả lập), xác nhận ngay khi đặt hàng'],
+                                    ['COD', 'paymentCOD', 'COD', 'Thanh toán khi nhận hàng'],
+                                ] as [$value, $id, $title, $desc])
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" id="{{ $id }}" name="PaymentMethod" type="radio" value="{{ $value }}" @checked($selectedPayment === $value)>
+                                        <label class="form-check-label" for="{{ $id }}">
+                                            <strong>{{ $title }}</strong> - {{ $desc }}
+                                        </label>
+                                    </div>
+                                @endforeach
+                                <div class="small text-muted mt-2">
+                                    <i class="bi bi-envelope-check me-1"></i>Hóa đơn sẽ được gửi về email của tài khoản sau khi đặt hàng.
                                 </div>
                             </div>
                         </div>

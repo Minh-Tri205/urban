@@ -126,7 +126,7 @@ class CheckoutValidationService
             return;
         }
 
-        if ($paymentMethod !== PaymentMethod::COD->value) {
+        if (PaymentMethod::tryFrom((string) $paymentMethod) === null) {
             $result->addError('Phương thức thanh toán không hợp lệ.');
         }
     }

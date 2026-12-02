@@ -208,7 +208,7 @@ class CartCheckoutTest extends TestCase
         $response = $this->asCustomer()->post('/Cart/Checkout', $this->checkoutPayload(['PhoneNumber' => '090 123 4567']));
 
         $order = Order::with('orderDetails')->where('CustomerID', $this->customer->CustomerID)->latest('OrderID')->first();
-        $response->assertRedirect(route('order.index'))->assertSessionHas('Success', "Đặt hàng thành công. Mã đơn hàng #{$order->OrderID}.");
+        $response->assertRedirect(route('order.index'))->assertSessionHas('Success', "Đặt hàng thành công. Mã đơn hàng #{$order->OrderID}. Hóa đơn đã được gửi tới email {$this->customer->Email}.");
 
         $productTotal = $v1->product->BasePrice * 2 + $v2->product->BasePrice;
         $this->assertSame('Pending', $order->Status);
@@ -258,7 +258,7 @@ class CartCheckoutTest extends TestCase
         $ordersBefore = Order::count();
 
         $this->asCustomer()->from('/Cart/Checkout')
-            ->post('/Cart/Checkout', array_replace($this->checkoutPayload(['FullName' => 'A1', 'PhoneNumber' => '123']), ['PaymentMethod' => 'EWallet']))
+            ->post('/Cart/Checkout', array_replace($this->checkoutPayload(['FullName' => 'A1', 'PhoneNumber' => '123']), ['PaymentMethod' => 'Bitcoin']))
             ->assertRedirect(route('cart.checkout'))
             ->assertSessionHasErrors()
             ->assertSessionHasInput('CustomerProfile.FullName', 'A1');

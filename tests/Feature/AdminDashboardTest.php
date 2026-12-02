@@ -184,50 +184,15 @@ class AdminDashboardTest extends TestCase
 
     // ===== Danh mục =====
 
-    public function test_category_index_and_search(): void
+    public function test_category_index_renders_shell_page(): void
     {
-        $response = $this->asAdmin()->get('/Admin/Category/Index')->assertOk()->assertSee('Quản lý Danh mục');
-        $this->assertCount(Category::count(), $response->viewData('categories'));
+        // Dữ liệu danh mục được tải qua REST API (xem tests/Feature/Api/CategoryApiTest.php)
+        $this->asAdmin()->get('/Admin/Category/Index?search=jean')->assertOk()
+            ->assertSee('Quản lý Danh mục')
+            ->assertSee('id="categoryGrid"', false)
+            ->assertSee('value="jean"', false);
 
-        $search = $this->asAdmin()->get('/Admin/Category/Index?search=' . urlencode('jean'))->assertOk();
-        $this->assertNotEmpty($search->viewData('categories'));
-        foreach ($search->viewData('categories') as $category) {
-            $this->assertStringContainsStringIgnoringCase('jean', $category->CategoryName);
-        }
-    }
-
-    public function test_category_create_update_delete(): void
-    {
-        $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => '  Áo len  ', 'GroupID' => 1])
-            ->assertRedirect(route('admin.category.index'))
-            ->assertSessionHas('Success', 'Thêm danh mục thành công.');
-        $category = Category::where('CategoryName', 'Áo len')->where('GroupID', 1)->firstOrFail();
-
-        $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => 'Áo len', 'GroupID' => 1])
-            ->assertSessionHas('Error', 'Danh mục này đã tồn tại trong nhóm đã chọn.');
-        $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => '', 'GroupID' => 1])
-            ->assertSessionHas('Error', 'Tên danh mục không được để trống.');
-        $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => 'Mới', 'GroupID' => 999])
-            ->assertSessionHas('Error', 'Nhóm danh mục không hợp lệ.');
-
-        $this->asAdmin()->post('/Admin/Category/Update', ['CategoryID' => $category->CategoryID, 'CategoryName' => 'Áo len cao cấp', 'GroupID' => 2])
-            ->assertSessionHas('Success', 'Cập nhật danh mục thành công.');
-        $this->assertSame('Áo len cao cấp', $category->fresh()->CategoryName);
-        $this->assertSame(2, (int) $category->fresh()->GroupID);
-
-        $this->asAdmin()->post('/Admin/Category/Update', ['CategoryID' => 999999, 'CategoryName' => 'X', 'GroupID' => 1])
-            ->assertSessionHas('Error');
-
-        $withProducts = Category::has('products')->first();
-        $this->asAdmin()->post('/Admin/Category/Delete', ['id' => $withProducts->CategoryID])
-            ->assertSessionHas('Error', 'Không thể xóa danh mục vì có sản phẩm liên kết.');
-        $this->assertNotNull($withProducts->fresh());
-
-        $this->asAdmin()->post('/Admin/Category/Delete', ['id' => $category->CategoryID])
-            ->assertSessionHas('Success', 'Xóa danh mục thành công.');
-        $this->assertNull($category->fresh());
-
-        $this->asAdmin()->get('/Admin/Category/Delete/1')->assertNotFound();
+        $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => 'X', 'GroupID' => 1])->assertStatus(405);
     }
 
     // ===== Người dùng =====
